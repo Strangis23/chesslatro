@@ -1,0 +1,13 @@
+# Godot 4+ cache & generated directories
+/.godot/
+/android/
+
+# Local binary builds (published via GitHub Releases instead)
+/build/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+*~

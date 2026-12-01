@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CHESSLATRO — Chess Deckbuilder Roguelike</title>
+  <meta name="description" content="Play Chesslatro directly in your browser or on Android! A 64-square chess deckbuilder roguelike with special piece abilities, economy relics, ELO progression, and high-stakes army management." />
+  <meta property="og:title" content="CHESSLATRO — Chess Deckbuilder Roguelike" />
+  <meta property="og:description" content="Conquer the 64-square Grandmaster Gauntlet! Upgrade your army with explosive pawns, royal double-moves, and powerful relics. Play free in your browser or download for Android." />
+  <meta property="og:image" content="https://strangis23.github.io/chesslatro/img/w_king.png" />
+  <link rel="icon" type="image/png" href="./img/w_king.png" />
+  <style>
+    :root {
+      --bg-deep: #0e1017;
+      --bg-card: #171b26;
+      --bg-card-alt: #1e2433;
+      --gold: #e6bc5c;
+      --gold-bright: #ffe08a;
+      --gold-dim: #9d7b31;
+      --ivory: #f4efe6;
+      --muted: #aab2c5;
+      --crimson: #c94a4a;
+      --emerald: #3ca370;
+      --border: rgba(230, 188, 92, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(230, 188, 92, 0.13), transparent 55%),
+        repeating-conic-gradient(rgba(255, 255, 255, 0.018) 0% 25%, transparent 0% 50%) 50% / 64px 64px;
+      color: var(--ivory);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+
+    .container {
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    header.hero {
+      text-align: center;
+      padding: 64px 0 48px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .piece-showcase {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .piece-showcase img {
+      width: 68px;
+      height: 68px;
+      object-fit: contain;
+      filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.65));
+      transition: transform 0.25s ease;
+    }
+
+    .piece-showcase img.center-trophy {
+      width: 86px;
+      height: 86px;
+      filter: drop-shadow(0 0 22px rgba(230, 188, 92, 0.45));
+    }
+
+    .piece-showcase img:hover {
+      transform: translateY(-6px) scale(1.06);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(230, 188, 92, 0.12);
+      border: 1px solid var(--border);
+      color: var(--gold);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: clamp(2.6rem, 6vw, 4.3rem);
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      background: linear-gradient(180deg, var(--gold-bright) 0%, var(--gold) 60%, var(--gold-dim) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 14px;
+    }
+
+    .subtitle {
+      max-width: 660px;
+      margin: 0 auto 32px;
+      color: var(--muted);
+      font-size: 1.12rem;
+    }
+
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 15px 28px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 1.02rem;
+      text-decoration: none;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #f3cd74 0%, #d4a442 100%);
+      color: #12141c;
+      box-shadow: 0 6px 24px rgba(230, 188, 92, 0.32);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 28px rgba(230, 188, 92, 0.48);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card-alt);
+      color: var(--ivory);
+      border: 1px solid var(--border);
+    }
+
+    .btn-secondary:hover {
+      transform: translateY(-2px);
+      border-color: var(--gold);
+      background: #262e42;
+    }
+
+    .meta-note {
+      margin-top: 16px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    section {
+      padding: 52px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    h2 {
+      text-align: center;
+      font-size: 1.85rem;
+      letter-spacing: 0.05em;
+      color: var(--gold-bright);
+      margin-bottom: 10px;
+    }
+
+    .section-lead {
+      text-align: center;
+      color: var(--muted);
+      max-width: 640px;
+      margin: 0 auto 36px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 20px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, var(--bg-card) 0%, #131722 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-icon {
+      font-size: 1.65rem;
+      margin-bottom: 10px;
+      display: inline-block;
+    }
+
+    .card h3 {
+      color: var(--gold);
+      font-size: 1.16rem;
+      margin-bottom: 8px;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .ability-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .pill {
+      background: var(--bg-card-alt);
+      border: 1px solid rgba(230, 188, 92, 0.22);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.9rem;
+      color: var(--ivory);
+    }
+
+    .pill strong {
+      color: var(--gold);
+    }
+
+    .modes-box {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 16px;
+      margin-top: 24px;
+    }
+
+    .mode-item {
+      background: rgba(255, 255, 255, 0.03);
+      border-left: 3px solid var(--gold);
+      padding: 14px 18px;
+      border-radius: 8px;
+    }
+
+    .mode-item h4 {
+      color: var(--ivory);
+      margin-bottom: 4px;
+    }
+
+    .mode-item p {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    footer {
+      text-align: center;
+      padding: 36px 0 48px;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    footer a {
+      color: var(--gold);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 600px) {
+      header.hero {
+        padding: 44px 0 36px;
+      }
+      .piece-showcase img {
+        width: 54px;
+        height: 54px;
+      }
+      .piece-showcase img.center-trophy {
+        width: 68px;
+        height: 68px;
+      }
+      .btn {
+        width: 100%;
+        justify-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="piece-showcase">
+        <img src="./img/w_knight.png" alt="White Knight" />
+        <img src="./img/w_king.png" alt="White King" />
+        <img src="./img/trophy_grandmaster.png" class="center-trophy" alt="Grandmaster Trophy" />
+        <img src="./img/w_queen.png" alt="White Queen" />
+        <img src="./img/b_king.png" alt="Black Boss King" />
+      </div>
+      <span class="badge">Godot 4 &bull; Chess Roguelike Deckbuilder</span>
+      <h1>CHESSLATRO</h1>
+      <p class="subtitle">
+        March across a <strong>64-square Grandmaster Campaign</strong>. Draft enchanted chess pieces, stack economy &amp; survival relics, protect your prized army from permadeath, and climb the ELO ladder.
+      </p>
+      <div class="cta-row">
+        <a class="btn btn-primary" href="./play/index.html">&#9654; Play Now in Browser</a>
+        <a class="btn btn-secondary" href="https://github.com/Strangis23/chesslatro/releases/latest/download/chesslatro.apk">&#11015; Download Android APK</a>
+        <a class="btn btn-secondary" href="https://github.com/Strangis23/chesslatro" target="_blank" rel="noopener">GitHub Repo</a>
+      </div>
+      <p class="meta-note">Works directly in desktop &amp; mobile browsers (no install required) or natively on Android.</p>
+    </header>
+
+    <section>
+      <h2>How It Plays</h2>
+      <p class="section-lead">Classic chess tactics fused with high-stakes roguelike army building and boss modifiers.</p>
+      <div class="grid">
+        <div class="card">
+          <span class="card-icon">&#9812;</span>
+          <h3>64-Square Campaign Map</h3>
+          <p>Every victory advances you one square across the board. Face Minor Bosses every 4th game and Major Bosses every 8th game with escalating AI ELO and promoted enemy armies.</p>
+        </div>
+        <div class="card">
+          <span class="card-icon">&#9876;</span>
+          <h3>High-Stakes Permadeath &amp; Buyback</h3>
+          <p>Lose an upgraded piece in battle and its slot reverts to a standard piece. Buy fallen veterans back in the Armory for <strong>75% value</strong> right after the match—or lose them forever.</p>
+        </div>
+        <div class="card">
+          <span class="card-icon">&#9819;</span>
+          <h3>Mid-Campaign Prestige Reset</h3>
+          <p>Conquering the Row 4 Advanced Boss resets your drafted pieces while awarding a war-chest stipend—forcing you to balance spending for victory with saving interest for the second half.</p>
+        </div>
+        <div class="card">
+          <span class="card-icon">&#128142;</span>
+          <h3>20 Synergistic Relics</h3>
+          <p>Collect passive artifacts that boost gold per capture, raise interest caps, revive lost pieces for free (<em>Field Medic</em>, <em>Soul Anchor</em>), or slash buyback costs (<em>Salvage Corps</em>).</p>
+        </div>
+        <div class="card">
+          <span class="card-icon">&#127942;</span>
+          <h3>12-Combination Trophy Cabinet</h3>
+          <p>Earn Beginner, Intermediate, Advanced, Master, and Grandmaster trophies across <strong>3 Army Modes</strong> &times; <strong>4 Time Controls</strong>, with persistent Best ELO tracking.</p>
+        </div>
+        <div class="card">
+          <span class="card-icon">&#9823;</span>
+          <h3>Classic FIDE Chess Mode</h3>
+          <p>Want a pure tactical warm-up? Jump into Classic Chess at any time against configurable AI difficulties and time controls with full FIDE rules.</p>
+        </div>
+      </div>
+
+      <div class="ability-pills">
+        <span class="pill"><strong>&#128165; Explosive</strong> &mdash; Detonates adjacent enemies on death</span>
+        <span class="pill"><strong>&#9889; Double Move</strong> &mdash; Legendary extra action on capture</span>
+        <span class="pill"><strong>&#128737; Shielded</strong> &mdash; Blocks the first enemy capture</span>
+        <span class="pill"><strong>&#128293; Phoenix</strong> &mdash; Respawns on home rank once</span>
+        <span class="pill"><strong>&#10052; Frost</strong> &mdash; Freezes nearby enemies</span>
+        <span class="pill"><strong>&#127993; Sniper</strong> &mdash; Ranged strike without moving</span>
+        <span class="pill"><strong>&#128123; Spectral</strong> &mdash; Phases through friendly blockers</span>
+        <span class="pill"><strong>&#128176; Midas</strong> &mdash; Bonus gold on every capture</span>
+      </div>
+    </section>
+
+    <section>
+      <h2>3 Army Rules &times; 4 Speeds</h2>
+      <p class="section-lead">Master all 12 combinations to fill your Grandmaster Trophy Cabinet.</p>
+      <div class="modes-box">
+        <div class="mode-item">
+          <h4>Normal Mode</h4>
+          <p>Pawns swap with Pawns; back-rank slots can hold any non-King piece (yes, 5 Queens is legal!).</p>
+        </div>
+        <div class="mode-item">
+          <h4>Unrestricted Mode</h4>
+          <p>Total chaos—any non-King slot on either rank can be replaced with any piece type.</p>
+        </div>
+        <div class="mode-item">
+          <h4>Restricted Mode</h4>
+          <p>Strict classical formation: Knights only replace Knights, Rooks replace Rooks, Queens replace Queens.</p>
+        </div>
+        <div class="mode-item">
+          <h4>4 Time Controls</h4>
+          <p>Play untimed <strong>Normal</strong>, 10-minute <strong>Rapid</strong>, 3-minute <strong>Blitz</strong>, or 1-minute <strong>Bullet</strong> chess.</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <p>
+        Built with Godot 4 &amp; Blender 3D-rendered piece art &bull;
+        <a href="./play/index.html">Play in Browser</a> &bull;
+        <a href="https://github.com/Strangis23/chesslatro/releases/latest">Android Releases</a> &bull;
+        <a href="https://github.com/Strangis23/chesslatro">View Source on GitHub</a>
+      </p>
+    </footer>
+  </div>
+</body>
+</html>
