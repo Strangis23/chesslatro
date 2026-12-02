@@ -372,7 +372,7 @@ func _build_ui() -> void:
 	insp_bar.add_child(im)
 
 	_inspector_lbl = Label.new()
-	_inspector_lbl.text = "Tap any square on your starting board to inspect or swap positions."
+	_inspector_lbl.text = "Tap any piece or card to see what it does."
 	_inspector_lbl.add_theme_font_size_override("font_size", 11)
 	_inspector_lbl.add_theme_color_override("font_color", ChessTheme.TEXT_PRIMARY)
 	_inspector_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -436,7 +436,7 @@ func _build_ui() -> void:
 	shelf_wrap.add_child(_buyback_col)
 
 	_buyback_hdr = Label.new()
-	_buyback_hdr.text = "✚  CASUALTY WARD — RECLAIM FALLEN PIECES BEFORE NEXT BATTLE OR THEY DISAPPEAR!"
+	_buyback_hdr.text = "Lost last match — buy back now or lose forever"
 	_buyback_hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_buyback_hdr.add_theme_font_size_override("font_size", 12)
 	_buyback_hdr.add_theme_color_override("font_color", ChessTheme.CRIMSON_BRIGHT)
@@ -456,7 +456,7 @@ func _build_ui() -> void:
 	shelf_wrap.add_child(_pieces_col)
 
 	_pieces_hdr = Label.new()
-	_pieces_hdr.text = "♛  ROYAL ARMORY — UPGRADED PIECES"
+	_pieces_hdr.visible = false
 	_pieces_hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_pieces_hdr.add_theme_font_size_override("font_size", 12)
 	_pieces_hdr.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT)
@@ -475,13 +475,6 @@ func _build_ui() -> void:
 	_rel_col.add_theme_constant_override("separation", 6)
 	shelf_wrap.add_child(_rel_col)
 
-	var rh := Label.new()
-	rh.text = "◈  GRANDMASTER RELICS — ECONOMY & SYNERGY PASSIVES"
-	rh.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	rh.add_theme_font_size_override("font_size", 12)
-	rh.add_theme_color_override("font_color", ChessTheme.EMERALD_BRIGHT)
-	_rel_col.add_child(rh)
-
 	_passives_shelf = GridContainer.new()
 	_passives_shelf.columns = 2
 	_passives_shelf.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -496,9 +489,9 @@ func _build_ui() -> void:
 	shelf_wrap.add_child(_equipped_col)
 
 	_passives_hdr = Label.new()
-	_passives_hdr.text = "❖  EQUIPPED RELICS (MAX 5 — SELL FOR 50% REFUND)"
+	_passives_hdr.text = "Max 5 Relics  •  Sell for 50% Gold"
 	_passives_hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_passives_hdr.add_theme_font_size_override("font_size", 12)
+	_passives_hdr.add_theme_font_size_override("font_size", 11)
 	_passives_hdr.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
 	_equipped_col.add_child(_passives_hdr)
 
@@ -525,7 +518,7 @@ func _apply_responsive_metrics() -> void:
 
 	_header_box.vertical = compact
 	_shop_title_lbl.add_theme_font_size_override("font_size", 15 if phone else 20)
-	_next_desc_lbl.visible = not phone
+	_next_desc_lbl.visible = false
 
 	var offer_cnt := 3 if is_starter_draft else 4
 	if phone:
@@ -576,6 +569,54 @@ func _active_offers() -> Array[Dictionary]:
 	return run_state.starter_pieces if is_starter_draft else run_state.shop_pieces
 
 
+func _format_abilities_explanation(mask: int) -> String:
+	var parts: PackedStringArray = []
+	for b in RoguelikeData.get_ability_list(mask):
+		var info: Dictionary = RoguelikeData.ABILITIES[b]
+		parts.append("%s: %s" % [info["name"], info["desc"]])
+	return "  •  ".join(parts)
+
+
+func _make_ability_pill(ab_bit: int, phone: bool) -> PanelContainer:
+	var ab_info: Dictionary = RoguelikeData.ABILITIES[ab_bit]
+	var col: Color = ab_info["color"]
+	var pill := PanelContainer.new()
+	pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_theme_stylebox_override("panel", ChessTheme.make_card_style(Color(0.08, 0.09, 0.13, 0.85), Color(col.r, col.g, col.b, 0.45), 7, 1, 0))
+	var pm := MarginContainer.new()
+	pm.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pm.add_theme_constant_override("margin_left", 6)
+	pm.add_theme_constant_override("margin_right", 6)
+	pm.add_theme_constant_override("margin_top", 3)
+	pm.add_theme_constant_override("margin_bottom", 3)
+	pill.add_child(pm)
+	var hb := HBoxContainer.new()
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 4)
+	pm.add_child(hb)
+	var itex: Texture2D = _ability_icons.get(ab_bit, null)
+	if itex != null:
+		var itr := TextureRect.new()
+		itr.texture = itex
+		itr.custom_minimum_size = Vector2(15, 15)
+		itr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		itr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		itr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hb.add_child(itr)
+	var lbl := Label.new()
+	lbl.text = "%s · %s" % [ab_info["name"], ab_info["short"]]
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.add_theme_font_size_override("font_size", 10 if phone else 11)
+	lbl.add_theme_color_override("font_color", col)
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_child(lbl)
+	return pill
+
+
 func refresh() -> void:
 	if run_state == null:
 		return
@@ -584,38 +625,28 @@ func refresh() -> void:
 	_money_lbl.text = "$%d" % run_state.money
 
 	var enc := run_state.get_current_encounter()
-	var prefix := "⚔ BOSS: " if enc["is_boss"] else "♟ NEXT: "
-	var opp_elo := int(enc.get("enemy_elo", 800))
-	_next_enc_lbl.text = "%s%s (%d ELO)  •  You: %d ELO  •  Reward $%d" % [
-		prefix, enc["title"], opp_elo, run_state.player_elo, enc["base_reward"]
-	]
-	_next_enc_lbl.add_theme_color_override("font_color", ChessTheme.CRIMSON_BRIGHT if enc["is_boss"] else ChessTheme.TEXT_PRIMARY)
-	_next_desc_lbl.text = enc["subtitle"]
-
-	var minfo: Dictionary = RoguelikeData.MODE_INFO[run_state.army_mode]
-	var sinfo: Dictionary = RoguelikeData.SPEED_INFO[run_state.speed_config]
-	var next_reset := run_state.get_next_trophy_reset_square()
 	var reset_hint := ""
-	if not is_starter_draft and run_state.last_trophy_reset_triggered and run_state.count_upgraded_roster_pieces() == 0:
-		reset_hint = "  •  ♻ ROW 4 RESET! Spend saved Gold to rebuild!"
-	elif next_reset > 0:
-		var games_left := next_reset - run_state.game_number + 1
-		reset_hint = "  •  ⚠ Row 4 Board Reset in %d game(s) (#%d)" % [games_left, next_reset]
-	_army_hdr_lbl.text = "♟  YOUR BOARD (Army %+d ELO) [%s • %s]%s" % [
-		run_state.get_player_army_elo_bonus(), minfo["short"], sinfo["short"], reset_hint
-	]
+	if not is_starter_draft:
+		if run_state.last_trophy_reset_triggered and run_state.count_upgraded_roster_pieces() == 0:
+			reset_hint = "  •  ♻ Board Reset! Rebuild your army"
+		elif run_state.game_number >= 28 and run_state.game_number <= 32:
+			var left_to_rst := 32 - run_state.game_number + 1
+			reset_hint = "  •  ⚠ Resets in %d match%s" % [left_to_rst, "" if left_to_rst == 1 else "es"]
+	_army_hdr_lbl.text = "♟  YOUR BOARD" + reset_hint
 
 	if is_starter_draft:
-		_shop_title_lbl.text = "STARTER DRAFT  •  3 FREE PIECES"
-		_pieces_hdr.text = "♟  TAP A FREE STARTER PIECE, THEN TAP A GREEN SQUARE ABOVE"
-		_reroll_btn.visible = false
+		_shop_title_lbl.text = "PICK 3 FREE UPGRADES"
 		var left := run_state.get_unplaced_starter_count()
-		_next_btn.text = ("Start (%d Left) →" % left) if left > 0 else "Play #1 →"
+		_next_enc_lbl.text = ("Tap a green square to place (%d left)" % left) if left > 0 else "Ready! Tap Start when set."
+		_next_enc_lbl.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT if left > 0 else ChessTheme.EMERALD_BRIGHT)
+		_reroll_btn.visible = false
+		_next_btn.text = ("Skip (%d) →" % left) if left > 0 else "Start →"
 	else:
-		_shop_title_lbl.text = "ARMORY SHOP  •  #%d/64 (Row %d)" % [run_state.game_number, run_state.tier]
-		_pieces_hdr.text = "♛  UPGRADED PIECES FOR SALE  (%s Mode)" % minfo["name"]
-		var pct := int(roundf(run_state.get_buyback_rate() * 100.0))
-		_buyback_hdr.text = "✚  CASUALTY WARD (%d%% Buyback) — Unreclaimed pieces DISAPPEAR when you start Game #%d!" % [pct, run_state.game_number]
+		_shop_title_lbl.text = "ARMORY  •  Sq %d/64" % run_state.game_number
+		var prefix := "⚔ Boss: " if enc["is_boss"] else "Next: "
+		_next_enc_lbl.text = "%s%s  •  Win +$%d" % [prefix, enc["title"], enc["base_reward"]]
+		_next_enc_lbl.add_theme_color_override("font_color", ChessTheme.CRIMSON_BRIGHT if enc["is_boss"] else ChessTheme.TEXT_MUTED)
+		_buyback_hdr.text = "Lost last match — buy back now or lose forever"
 		_reroll_btn.visible = true
 		var rcost := run_state.get_current_reroll_cost()
 		_reroll_btn.text = "Reroll FREE" if rcost == 0 else ("Reroll $%d" % rcost)
@@ -631,38 +662,37 @@ func refresh() -> void:
 		for rp in run_state.shop_passives:
 			if not rp["sold"]:
 				avail_r += 1
-		_tab_buyback_btn.text = "✚ Buyback (%d)" % unreclaimed
+		_tab_buyback_btn.text = "✚ Rescue (%d)" % unreclaimed
 		_tab_pieces_btn.text = "♛ Pieces (%d)" % avail_p
 		_tab_relics_btn.text = "◈ Relics (%d)" % avail_r
-		_tab_equipped_btn.text = "❖ Equipped (%d/5)" % run_state.passives.size()
+		_tab_equipped_btn.text = "❖ Owned (%d/5)" % run_state.passives.size()
 
 	_update_tab_visibility()
 
 	var offers := _active_offers()
-	if _pending_buyback_idx != -1 and _pending_buyback_idx < run_state.fallen_pieces.size():
-		var fp: Dictionary = run_state.fallen_pieces[_pending_buyback_idx]
-		var fpname := RoguelikeData.get_piece_display_name(int(fp["type"]), int(fp["abilities"]))
-		var fcost := "FREE" if int(fp["buyback_cost"]) == 0 else ("$%d" % int(fp["buyback_cost"]))
-		_placement_banner.visible = true
-		_placement_banner.add_theme_stylebox_override("panel", ChessTheme.make_card_style(Color(0.24, 0.19, 0.08), ChessTheme.GOLD_BRIGHT, 10, 2, 4))
-		_placement_lbl.text = "RECLAIMING %s (%s) — Tap a green square on your board!" % [fpname, fcost]
-	elif _pending_offer_idx != -1 and _pending_offer_idx < offers.size():
-		var off: Dictionary = offers[_pending_offer_idx]
-		var pname := RoguelikeData.get_piece_display_name(off["type"], off["abilities"])
-		var price_str := "FREE" if is_starter_draft else ("$%d" % off["cost"])
-		_placement_banner.visible = true
-		if not _warning_msg.is_empty():
-			_placement_banner.add_theme_stylebox_override("panel", ChessTheme.make_card_style(Color(0.34, 0.11, 0.13), ChessTheme.CRIMSON_BRIGHT, 10, 2, 4))
-			_placement_lbl.text = _warning_msg
-		else:
-			_placement_banner.add_theme_stylebox_override("panel", ChessTheme.make_card_style(Color(0.24, 0.19, 0.08), ChessTheme.GOLD_BRIGHT, 10, 2, 4))
-			_placement_lbl.text = "PLACING %s (%s) — Tap a green square on your board!" % [pname, price_str]
-	elif not _warning_msg.is_empty():
+	if not _warning_msg.is_empty():
 		_placement_banner.visible = true
 		_placement_banner.add_theme_stylebox_override("panel", ChessTheme.make_card_style(Color(0.34, 0.11, 0.13), ChessTheme.CRIMSON_BRIGHT, 10, 2, 4))
 		_placement_lbl.text = _warning_msg
 	else:
 		_placement_banner.visible = false
+
+	if _pending_buyback_idx != -1 and _pending_buyback_idx < run_state.fallen_pieces.size():
+		var fp: Dictionary = run_state.fallen_pieces[_pending_buyback_idx]
+		var fpname := RoguelikeData.get_piece_display_name(int(fp["type"]), int(fp["abilities"]))
+		_inspector_lbl.text = "▶ Tap a green square to place %s  •  %s" % [fpname, _format_abilities_explanation(int(fp["abilities"]))]
+		_inspector_lbl.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT)
+	elif _pending_offer_idx != -1 and _pending_offer_idx < offers.size():
+		var off: Dictionary = offers[_pending_offer_idx]
+		var pname := RoguelikeData.get_piece_display_name(off["type"], off["abilities"])
+		_inspector_lbl.text = "▶ Tap a green square for %s  •  %s" % [pname, _format_abilities_explanation(int(off["abilities"]))]
+		_inspector_lbl.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT)
+	elif _swap_first_sq != -1:
+		_inspector_lbl.text = "▶ Tap another square in the same row to swap."
+		_inspector_lbl.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT)
+	else:
+		_inspector_lbl.text = "Tap any piece or card to see its details."
+		_inspector_lbl.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
 
 	if not is_starter_draft:
 		_rebuild_buyback_cards()
@@ -692,10 +722,19 @@ func _rebuild_buyback_cards() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.add_theme_stylebox_override("panel", ChessTheme.make_card_style(rinfo["bg"], border_col, 12, 2, 6))
+		var full_rule := "%s — %s" % [
+			RoguelikeData.get_piece_display_name(int(fp["type"]), int(fp["abilities"])),
+			_format_abilities_explanation(int(fp["abilities"]))
+		]
+		card.tooltip_text = full_rule
+		card.mouse_entered.connect(func():
+			_inspector_lbl.text = full_rule
+			_inspector_lbl.add_theme_color_override("font_color", ChessTheme.TEXT_PRIMARY)
+		)
 		_buyback_shelf.add_child(card)
 
 		var m := MarginContainer.new()
-		var cpad := 8 if phone else 12
+		var cpad := 8 if phone else 10
 		m.add_theme_constant_override("margin_left", cpad)
 		m.add_theme_constant_override("margin_right", cpad)
 		m.add_theme_constant_override("margin_top", cpad)
@@ -704,15 +743,15 @@ func _rebuild_buyback_cards() -> void:
 
 		var vb := VBoxContainer.new()
 		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		vb.add_theme_constant_override("separation", 4 if phone else 6)
+		vb.add_theme_constant_override("separation", 5)
 		m.add_child(vb)
 
 		var sq_str := ChessEngine.sq_to_algebraic(int(fp["origin_sq"])).to_upper()
 		var rlbl := Label.new()
-		rlbl.text = ("SOUL ANCHOR • [%s]" % sq_str) if is_anchored else ("FALLEN [%s] • %s" % [sq_str, rinfo["name"].to_upper()])
+		rlbl.text = ("FREE RESCUE • %s" % sq_str) if is_anchored else ("%s • %s" % [rinfo["name"].to_upper(), sq_str])
 		rlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		rlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rlbl.add_theme_font_size_override("font_size", 10 if phone else 11)
+		rlbl.add_theme_font_size_override("font_size", 10)
 		rlbl.add_theme_color_override("font_color", ChessTheme.EMERALD_BRIGHT if is_anchored else rinfo["color"])
 		vb.add_child(rlbl)
 
@@ -720,7 +759,7 @@ func _rebuild_buyback_cards() -> void:
 		if ptex != null:
 			var tr := TextureRect.new()
 			tr.texture = ptex
-			var pdim := 48.0 if phone else 60.0
+			var pdim := 50.0 if phone else 60.0
 			tr.custom_minimum_size = Vector2(pdim, pdim)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -728,22 +767,15 @@ func _rebuild_buyback_cards() -> void:
 			vb.add_child(tr)
 
 		var title := Label.new()
-		title.text = "%s (Val $%d)" % [ChessEngine.piece_name(int(fp["type"])), int(fp["original_cost"])]
+		title.text = ChessEngine.piece_name(int(fp["type"]))
 		title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		title.add_theme_font_size_override("font_size", 13 if phone else 15)
+		title.add_theme_font_size_override("font_size", 14 if phone else 15)
 		title.add_theme_color_override("font_color", ChessTheme.TEXT_PRIMARY)
 		vb.add_child(title)
 
 		for ab_bit in RoguelikeData.get_ability_list(int(fp["abilities"])):
-			var ab_info: Dictionary = RoguelikeData.ABILITIES[ab_bit]
-			var albl := Label.new()
-			albl.text = "• %s (%s)" % [ab_info["name"], ab_info["short"]]
-			albl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			albl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			albl.add_theme_font_size_override("font_size", 11)
-			albl.add_theme_color_override("font_color", ab_info["color"])
-			vb.add_child(albl)
+			vb.add_child(_make_ability_pill(ab_bit, phone))
 
 		var spacer := Control.new()
 		spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -752,15 +784,15 @@ func _rebuild_buyback_cards() -> void:
 		var cost := int(fp["buyback_cost"])
 		var btn := Button.new()
 		btn.clip_text = true
-		btn.custom_minimum_size = Vector2(0, 38 if phone else 42)
+		btn.custom_minimum_size = Vector2(0, 38 if phone else 40)
 		if is_reclaimed:
-			btn.text = "RECLAIMED"
+			btn.text = "SAVED"
 			btn.disabled = true
 		elif is_sel:
-			btn.text = "Tap Board..."
+			btn.text = "Tap Green Square ↑"
 			ChessTheme.style_gold_button(btn, 9)
 		else:
-			btn.text = ("Reclaim [%s] FREE!" % sq_str) if cost == 0 else ("Reclaim [%s] $%d" % [sq_str, cost])
+			btn.text = "Rescue FREE" if cost == 0 else ("Rescue $%d" % cost)
 			btn.disabled = run_state.money < cost
 			if not btn.disabled:
 				if cost == 0:
@@ -799,6 +831,12 @@ func _rebuild_equipped_passives() -> void:
 			var card := PanelContainer.new()
 			card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			card.add_theme_stylebox_override("panel", ChessTheme.make_card_style(rinfo["bg"], rinfo["color"], 10, 2, 4))
+			var full_r := "%s — %s" % [pdata["name"], pdata["desc"]]
+			card.tooltip_text = full_r
+			card.mouse_entered.connect(func():
+				_inspector_lbl.text = full_r
+				_inspector_lbl.add_theme_color_override("font_color", ChessTheme.TEXT_PRIMARY)
+			)
 			_passives_box.add_child(card)
 
 			var m := MarginContainer.new()
@@ -814,14 +852,14 @@ func _rebuild_equipped_passives() -> void:
 			m.add_child(vb)
 
 			var nlbl := Label.new()
-			nlbl.text = "%s [%s]" % [pdata["name"], pdata["tag"]]
+			nlbl.text = pdata["name"]
 			nlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			nlbl.add_theme_font_size_override("font_size", 12)
+			nlbl.add_theme_font_size_override("font_size", 13)
 			nlbl.add_theme_color_override("font_color", rinfo["color"])
 			vb.add_child(nlbl)
 
 			var dlbl := Label.new()
-			dlbl.text = pdata["desc"]
+			dlbl.text = pdata.get("short_desc", pdata["desc"])
 			dlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			dlbl.add_theme_font_size_override("font_size", 11)
 			dlbl.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
@@ -847,7 +885,7 @@ func _rebuild_equipped_passives() -> void:
 			empty_card.add_theme_stylebox_override("panel", ChessTheme.make_card_style(ChessTheme.BG_INSET, ChessTheme.BORDER_SUBTLE, 10, 1, 0))
 			_passives_box.add_child(empty_card)
 			var elbl := Label.new()
-			elbl.text = "Empty Relic Slot"
+			elbl.text = "Empty Slot"
 			elbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			elbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			elbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -874,10 +912,19 @@ func _rebuild_piece_cards() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.add_theme_stylebox_override("panel", ChessTheme.make_card_style(rinfo["bg"], border_col, 12, 3 if is_selected else 2, 6))
+		var full_rule := "%s — %s" % [
+			RoguelikeData.get_piece_display_name(int(offer["type"]), int(offer["abilities"])),
+			_format_abilities_explanation(int(offer["abilities"]))
+		]
+		card.tooltip_text = full_rule
+		card.mouse_entered.connect(func():
+			_inspector_lbl.text = full_rule
+			_inspector_lbl.add_theme_color_override("font_color", ChessTheme.TEXT_PRIMARY)
+		)
 		_pieces_shelf.add_child(card)
 
 		var m := MarginContainer.new()
-		var cpad := 8 if phone else 12
+		var cpad := 8 if phone else 10
 		m.add_theme_constant_override("margin_left", cpad)
 		m.add_theme_constant_override("margin_right", cpad)
 		m.add_theme_constant_override("margin_top", cpad)
@@ -886,14 +933,14 @@ func _rebuild_piece_cards() -> void:
 
 		var vb := VBoxContainer.new()
 		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		vb.add_theme_constant_override("separation", 4 if phone else 6)
+		vb.add_theme_constant_override("separation", 5)
 		m.add_child(vb)
 
 		var rlbl := Label.new()
-		rlbl.text = ("STARTER • %s" % rinfo["name"].to_upper()) if is_starter_draft else rinfo["name"].to_upper()
+		rlbl.text = rinfo["name"].to_upper()
 		rlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		rlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		rlbl.add_theme_font_size_override("font_size", 10 if phone else 11)
+		rlbl.add_theme_font_size_override("font_size", 10)
 		rlbl.add_theme_color_override("font_color", rinfo["color"])
 		vb.add_child(rlbl)
 
@@ -901,7 +948,7 @@ func _rebuild_piece_cards() -> void:
 		if ptex != null:
 			var tr := TextureRect.new()
 			tr.texture = ptex
-			var pdim := 48.0 if phone else 62.0
+			var pdim := 52.0 if phone else 64.0
 			tr.custom_minimum_size = Vector2(pdim, pdim)
 			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -917,35 +964,7 @@ func _rebuild_piece_cards() -> void:
 		vb.add_child(title)
 
 		for ab_bit in RoguelikeData.get_ability_list(offer["abilities"]):
-			var ab_info: Dictionary = RoguelikeData.ABILITIES[ab_bit]
-			var ahb := HBoxContainer.new()
-			ahb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			ahb.add_theme_constant_override("separation", 4)
-			vb.add_child(ahb)
-
-			var itex: Texture2D = _ability_icons.get(ab_bit, null)
-			if itex != null:
-				var itr := TextureRect.new()
-				itr.texture = itex
-				itr.custom_minimum_size = Vector2(18, 18)
-				itr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				itr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-				ahb.add_child(itr)
-
-			var albl := Label.new()
-			albl.text = "%s (%s)" % [ab_info["name"], ab_info["short"]]
-			albl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			albl.add_theme_font_size_override("font_size", 11 if phone else 12)
-			albl.add_theme_color_override("font_color", ab_info["color"])
-			albl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			ahb.add_child(albl)
-
-			var dsc := Label.new()
-			dsc.text = ab_info["desc"]
-			dsc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			dsc.add_theme_font_size_override("font_size", 10 if phone else 11)
-			dsc.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
-			vb.add_child(dsc)
+			vb.add_child(_make_ability_pill(ab_bit, phone))
 
 		var spacer := Control.new()
 		spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -953,18 +972,18 @@ func _rebuild_piece_cards() -> void:
 
 		var buy_btn := Button.new()
 		buy_btn.clip_text = true
-		buy_btn.custom_minimum_size = Vector2(0, 38 if phone else 42)
+		buy_btn.custom_minimum_size = Vector2(0, 38 if phone else 40)
 		if offer["sold"]:
 			buy_btn.text = "PLACED" if is_starter_draft else "SOLD"
 			buy_btn.disabled = true
 		elif is_starter_draft:
-			buy_btn.text = "Tap Board..." if is_selected else "Place FREE"
+			buy_btn.text = "Tap Green Square ↑" if is_selected else "Select (FREE)"
 			if is_selected:
 				ChessTheme.style_gold_button(buy_btn, 9)
 			else:
 				ChessTheme.style_primary_button(buy_btn, 9)
 		else:
-			buy_btn.text = "Tap Board..." if is_selected else ("Buy $%d" % offer["cost"])
+			buy_btn.text = "Tap Green Square ↑" if is_selected else ("Buy  $%d" % offer["cost"])
 			buy_btn.disabled = run_state.money < int(offer["cost"])
 			if is_selected:
 				ChessTheme.style_gold_button(buy_btn, 9)
@@ -994,6 +1013,12 @@ func _rebuild_passive_cards() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		card.add_theme_stylebox_override("panel", ChessTheme.make_card_style(rinfo["bg"], rinfo["color"], 12, 2, 6))
+		var full_r := "%s — %s" % [offer["name"], offer["desc"]]
+		card.tooltip_text = full_r
+		card.mouse_entered.connect(func():
+			_inspector_lbl.text = full_r
+			_inspector_lbl.add_theme_color_override("font_color", ChessTheme.TEXT_PRIMARY)
+		)
 		_passives_shelf.add_child(card)
 
 		var m := MarginContainer.new()
@@ -1006,7 +1031,7 @@ func _rebuild_passive_cards() -> void:
 		var outer_box := BoxContainer.new()
 		outer_box.vertical = phone
 		outer_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		outer_box.add_theme_constant_override("separation", 10)
+		outer_box.add_theme_constant_override("separation", 8)
 		m.add_child(outer_box)
 
 		var top_hb := HBoxContainer.new()
@@ -1017,7 +1042,7 @@ func _rebuild_passive_cards() -> void:
 		if _relic_tex != null:
 			var rtr := TextureRect.new()
 			rtr.texture = _relic_tex
-			rtr.custom_minimum_size = Vector2(44, 44)
+			rtr.custom_minimum_size = Vector2(40, 40)
 			rtr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			rtr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			rtr.modulate = Color(1, 1, 1, 0.35) if offer["sold"] else rinfo["color"]
@@ -1025,33 +1050,33 @@ func _rebuild_passive_cards() -> void:
 
 		var vb := VBoxContainer.new()
 		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		vb.add_theme_constant_override("separation", 3)
+		vb.add_theme_constant_override("separation", 2)
 		top_hb.add_child(vb)
 
 		var tag_lbl := Label.new()
-		tag_lbl.text = "%s  •  %s" % [offer["tag"], rinfo["name"].to_upper()]
+		tag_lbl.text = "%s • %s" % [offer["tag"], rinfo["name"].to_upper()]
 		tag_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tag_lbl.add_theme_font_size_override("font_size", 11)
+		tag_lbl.add_theme_font_size_override("font_size", 10)
 		tag_lbl.add_theme_color_override("font_color", rinfo["color"])
 		vb.add_child(tag_lbl)
 
 		var nlbl := Label.new()
 		nlbl.text = offer["name"]
 		nlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		nlbl.add_theme_font_size_override("font_size", 15)
+		nlbl.add_theme_font_size_override("font_size", 14)
 		nlbl.add_theme_color_override("font_color", ChessTheme.TEXT_PRIMARY)
 		vb.add_child(nlbl)
 
 		var dlbl := Label.new()
-		dlbl.text = offer["desc"]
+		dlbl.text = offer.get("short_desc", offer["desc"])
 		dlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		dlbl.add_theme_font_size_override("font_size", 12)
-		dlbl.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
+		dlbl.add_theme_color_override("font_color", ChessTheme.TEXT_CREAM)
 		vb.add_child(dlbl)
 
 		var buy_btn := Button.new()
 		buy_btn.clip_text = true
-		buy_btn.custom_minimum_size = Vector2(0 if phone else 106, 40)
+		buy_btn.custom_minimum_size = Vector2(0 if phone else 96, 38)
 		if phone:
 			buy_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		else:
@@ -1064,7 +1089,7 @@ func _rebuild_passive_cards() -> void:
 			buy_btn.text = "Full (5/5)"
 			buy_btn.disabled = true
 		else:
-			buy_btn.text = "Buy Relic  $%d" % offer["cost"]
+			buy_btn.text = "Buy  $%d" % offer["cost"]
 			buy_btn.disabled = run_state.money < int(offer["cost"])
 			if not buy_btn.disabled:
 				ChessTheme.style_primary_button(buy_btn, 9)
@@ -1211,15 +1236,12 @@ func _rebuild_army_grid() -> void:
 func _inspect_army_slot(slot: Dictionary) -> void:
 	var sq_name := ChessEngine.sq_to_algebraic(slot["sq"]).to_upper()
 	var pname := RoguelikeData.get_piece_display_name(slot["type"], slot["abilities"])
-	var rname: String = RoguelikeData.RARITY_INFO[slot["rarity"]]["name"]
 	var ab_list := RoguelikeData.get_ability_list(slot["abilities"])
+	_inspector_lbl.add_theme_color_override("font_color", ChessTheme.TEXT_PRIMARY)
 	if ab_list.is_empty():
-		_inspector_lbl.text = "[%s] %s (%s) — Standard piece. Tap two squares in the same row to swap." % [sq_name, pname, rname]
+		_inspector_lbl.text = "[%s] %s  •  Tap two squares to swap" % [sq_name, pname]
 	else:
-		var descs: PackedStringArray = []
-		for b in ab_list:
-			descs.append("%s: %s" % [RoguelikeData.ABILITIES[b]["name"], RoguelikeData.ABILITIES[b]["desc"]])
-		_inspector_lbl.text = "[%s] %s (%s) — %s" % [sq_name, pname, rname, "  |  ".join(descs)]
+		_inspector_lbl.text = "[%s] %s  •  %s" % [sq_name, pname, _format_abilities_explanation(int(slot["abilities"]))]
 
 
 func _on_army_square_clicked(sq: int) -> void:
@@ -1232,7 +1254,7 @@ func _on_army_square_clicked(sq: int) -> void:
 				_active_tab = ShopTab.PIECES
 			refresh()
 		else:
-			_warning_msg = "Cannot place that piece on this square under current Army Mode rules!"
+			_warning_msg = "Pick a highlighted green square!"
 			refresh()
 		return
 
@@ -1257,11 +1279,11 @@ func _on_army_square_clicked(sq: int) -> void:
 			refresh()
 		else:
 			if run_state.army_mode == RoguelikeData.ArmyMode.RESTRICTED:
-				_warning_msg = "Restricted Mode: Must replace a piece with the SAME piece type!"
+				_warning_msg = "Must replace the matching piece type!"
 			elif sq >= 8 and run_state.army_mode == RoguelikeData.ArmyMode.NORMAL:
-				_warning_msg = "Normal Mode: Front-row Pawns (a2–h2) can ONLY be replaced with Pawns!"
+				_warning_msg = "Front row holds Pawns only — tap a green square!"
 			else:
-				_warning_msg = "You can only ever have 1 King (and cannot have 0 Kings)!"
+				_warning_msg = "Your King cannot be replaced!"
 			refresh()
 		return
 
@@ -1275,9 +1297,9 @@ func _on_army_square_clicked(sq: int) -> void:
 	else:
 		if not run_state.swap_roster_squares(_swap_first_sq, sq):
 			if run_state.army_mode == RoguelikeData.ArmyMode.RESTRICTED:
-				_warning_msg = "Restricted Mode: Standard formation is locked!"
+				_warning_msg = "Classic Slots mode locks starting positions!"
 			else:
-				_warning_msg = "Normal Mode: Swaps must stay within the same row!"
+				_warning_msg = "Swaps must stay in the same row!"
 		else:
 			_warning_msg = ""
 		_swap_first_sq = -1

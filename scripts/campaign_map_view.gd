@@ -264,7 +264,7 @@ func _build_ui() -> void:
 	tbox.add_child(_title_lbl)
 
 	_sub_lbl = Label.new()
-	_sub_lbl.text = "Win 64 matches across the chessboard. Minor Boss every 4th square • Major Boss & AI Level-Up every 8th!"
+	_sub_lbl.text = "Tap any square to preview"
 	_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_sub_lbl.add_theme_font_size_override("font_size", 12)
 	_sub_lbl.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
@@ -464,12 +464,31 @@ func _build_ui() -> void:
 	_insp_trophy_lbl.add_theme_color_override("font_color", ChessTheme.EMERALD_BRIGHT)
 	svb.add_child(_insp_trophy_lbl)
 
-	var legend := Label.new()
-	legend.text = "MAP LEGEND:\n• White King = Your Current Square\n• Silver Shield (Col d, every 4th) = Minor Boss\n• Trophy / Crown (Col h, every 8th) = Major Boss + Row AI Level-Up\n• Tap any of the 64 squares to preview!"
-	legend.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	legend.add_theme_font_size_override("font_size", 11)
-	legend.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
-	svb.add_child(legend)
+	var leg_flow := HFlowContainer.new()
+	leg_flow.add_theme_constant_override("h_separation", 14)
+	leg_flow.add_theme_constant_override("v_separation", 6)
+	svb.add_child(leg_flow)
+
+	for item in [
+		{"tex": _king_tex, "label": "You"},
+		{"tex": _minor_boss_tex, "label": "Mini-Boss (4th)"},
+		{"tex": _major_boss_tex, "label": "Boss (8th)"},
+	]:
+		var hb_leg := HBoxContainer.new()
+		hb_leg.add_theme_constant_override("separation", 5)
+		leg_flow.add_child(hb_leg)
+		if item["tex"] != null:
+			var ltr := TextureRect.new()
+			ltr.texture = item["tex"]
+			ltr.custom_minimum_size = Vector2(20, 20)
+			ltr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ltr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			hb_leg.add_child(ltr)
+		var llbl := Label.new()
+		llbl.text = item["label"]
+		llbl.add_theme_font_size_override("font_size", 11)
+		llbl.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
+		hb_leg.add_child(llbl)
 
 
 func _apply_responsive_metrics() -> void:
@@ -514,27 +533,19 @@ func refresh() -> void:
 		return
 	_apply_responsive_metrics()
 
-	var minfo: Dictionary = RoguelikeData.MODE_INFO[run_state.army_mode]
-	var sinfo: Dictionary = RoguelikeData.SPEED_INFO[run_state.speed_config]
-	_title_lbl.text = "CAMPAIGN  •  #%d/64  •  ⭐ %d ELO  (%s)" % [
-		run_state.game_number, run_state.player_elo, minfo["short"]
-	]
+	_title_lbl.text = "CAMPAIGN  •  Sq %d/64" % run_state.game_number
 	_money_lbl.text = "$%d" % run_state.money
 
 	var cur_enc := run_state.get_current_encounter()
-	_play_btn.text = "⚔ Play #%d (%s) →" % [run_state.game_number, cur_enc["sq_alg"]]
+	_play_btn.text = "⚔ Play #%d →" % run_state.game_number
 
 	_map_canvas.current_game = run_state.game_number
 	_map_canvas.selected_game = _inspected_game
 	_map_canvas.queue_redraw()
 
 	var bosses_done := int((run_state.game_number - 1) / 8.0)
-	var next_reset := run_state.get_next_trophy_reset_square()
-	var reset_note := ("Row 4 Board Reset: #%d" % next_reset) if next_reset > 0 else "Upper Board (No More Resets!)"
-	_progress_lbl.text = "Your Rating: %d ELO (%s • Peak %d)  •  Army %+d ELO\nSquare #%d (%s)  •  Bosses Cleared: %d/8  •  %s" % [
-		run_state.player_elo, RoguelikeData.get_elo_rank_title(run_state.player_elo), run_state.peak_player_elo,
-		run_state.get_player_army_elo_bonus(),
-		run_state.game_number, cur_enc["sq_alg"], bosses_done, reset_note
+	_progress_lbl.text = "⭐ %d ELO (%s)   •   Bosses %d/8" % [
+		run_state.player_elo, RoguelikeData.get_elo_rank_title(run_state.player_elo), bosses_done
 	]
 
 	_refresh_inspector()
@@ -542,19 +553,15 @@ func refresh() -> void:
 
 func _refresh_inspector() -> void:
 	var enc := RoguelikeData.get_game_encounter_info(_inspected_game)
-	var state_tag := "COMPLETED" if _inspected_game < run_state.game_number else ("CURRENT" if _inspected_game == run_state.game_number else "UPCOMING")
+	var state_tag := "Cleared" if _inspected_game < run_state.game_number else ("Current" if _inspected_game == run_state.game_number else "Upcoming")
 	var e_elo := int(enc["enemy_elo"])
-	var ai_elo := int(enc["ai_elo"])
-	var arm_elo := int(enc["army_elo"])
 
-	_insp_title_lbl.text = "#%d [%s] — %s  (%d ELO)" % [enc["game_number"], enc["sq_alg"], enc["title"], e_elo]
-	_insp_meta_lbl.text = "%s  •  Enemy %d ELO (AI %d %+d Pieces)  •  Reward $%d  •  Par %d" % [
-		state_tag, e_elo, ai_elo, arm_elo, enc["base_reward"], enc["par_turns"]
-	]
+	_insp_title_lbl.text = "Sq %d  •  %s" % [enc["game_number"], enc["title"]]
+	_insp_meta_lbl.text = "%s  •  %d ELO  •  Win +$%d" % [state_tag, e_elo, enc["base_reward"]]
 	_insp_desc_lbl.text = enc["subtitle"]
-	var rst_short := "  •  ♻ Resets Board!" if enc.get("resets_board_on_win", false) else ""
-	_quick_bar_lbl.text = "#%d [%s] %s — %d ELO (AI %d %+d Army)%s\n%s" % [
-		enc["game_number"], enc["sq_alg"], enc["title"], e_elo, ai_elo, arm_elo, rst_short, enc["subtitle"]
+	var rst_short := "  •  ♻ Resets Board" if enc.get("resets_board_on_win", false) else ""
+	_quick_bar_lbl.text = "Sq %d · %s  •  +$%d%s\n%s" % [
+		enc["game_number"], enc["title"], enc["base_reward"], rst_short, enc["subtitle"]
 	]
 
 	var trank: int = int(enc["trophy_rank"])
@@ -562,19 +569,17 @@ func _refresh_inspector() -> void:
 		var tinfo: Dictionary = TrophyManager.TROPHY_TIERS[trank]
 		_insp_trophy_lbl.visible = true
 		if enc.get("resets_board_on_win", false):
-			_insp_trophy_lbl.text = "🏆  ROW 4 FINALE: Awards %s! ♻ Beating Row 4 (#32) resets all purchased pieces — save Gold to rebuild in Row 5!" % tinfo["name"]
-		elif int(enc["game_number"]) == 64:
-			_insp_trophy_lbl.text = "🏆  FINAL CAMPAIGN BOSS: Awards %s & completes the 64-Square Campaign!" % tinfo["name"]
+			_insp_trophy_lbl.text = "🏆 Unlocks %s  •  ♻ Resets board after win!" % tinfo["name"]
 		else:
-			_insp_trophy_lbl.text = "🏆  TROPHY MILESTONE: Awards %s (surviving pieces carry forward)!" % tinfo["name"]
+			_insp_trophy_lbl.text = "🏆 Unlocks %s!" % tinfo["name"]
 		_insp_badge_tr.texture = _trophy_textures.get(trank, _major_boss_tex)
 	elif enc["is_major_boss"]:
 		_insp_trophy_lbl.visible = true
-		_insp_trophy_lbl.text = "⚔  MAJOR BOSS: Defeating advances you to Row %d (Higher AI Difficulty)!" % mini(8, int(enc["row"]) + 1)
+		_insp_trophy_lbl.text = "⚔ Boss — Advances to Row %d" % mini(8, int(enc["row"]) + 1)
 		_insp_badge_tr.texture = _major_boss_tex
 	elif enc["is_minor_boss"]:
 		_insp_trophy_lbl.visible = true
-		_insp_trophy_lbl.text = "🛡  MINOR BOSS: Mid-row checkpoint with special enemy advantage!"
+		_insp_trophy_lbl.text = "🛡 Mini-Boss"
 		_insp_badge_tr.texture = _minor_boss_tex
 	else:
 		_insp_trophy_lbl.visible = false

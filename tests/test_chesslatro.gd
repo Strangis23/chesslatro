@@ -529,7 +529,23 @@ func _test_full_main_scene_flow() -> void:
 	var t_right_gap := phone_vp.x - t_rect.end.x
 	_assert_true(t_rect.position.x >= 0.0 and t_rect.end.x <= phone_vp.x + 1.0, "Phone Title card fits strictly inside screen width")
 	_assert_true(absf(t_left_gap - t_right_gap) <= 4.0, "Phone Title card is horizontally centered")
+	_assert_true(not main._title_cfg_card.visible, "Title rules panel collapsed by default for clean onboarding")
 	_assert_no_horizontal_overflow(main._title_layer, phone_vp.x, "Phone Title (Campaign tab)")
+
+	main._title_cfg_open = true
+	main._refresh_title_config_preview()
+	await process_frame
+	_assert_true(main._title_cfg_card.visible, "Title rules panel expands cleanly on toggle")
+	_assert_no_horizontal_overflow(main._title_layer, phone_vp.x, "Phone Title (Campaign tab rules open)")
+	main._title_cfg_open = false
+	main._refresh_title_config_preview()
+
+	main._show_how_to_play_modal()
+	await process_frame
+	await process_frame
+	_assert_true(main._modal_layer.visible, "How-to-Play quick guide modal opens")
+	_assert_no_horizontal_overflow(main._modal_layer, phone_vp.x, "Phone How-to-Play modal")
+	main._modal_layer.visible = false
 
 	main._title_tab = main.TitleTab.CLASSIC
 	main._refresh_title_tabs()

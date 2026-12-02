@@ -318,6 +318,12 @@ func _gui_input(event: InputEvent) -> void:
 				square_inspected.emit(_selected_sq)
 
 	if not interaction_enabled or engine.status != ChessEngine.GameStatus.ONGOING:
+		if event is InputEventMouseButton:
+			var mb_ro := event as InputEventMouseButton
+			if mb_ro.button_index == MOUSE_BUTTON_LEFT and mb_ro.pressed:
+				var sq_ro := _pos_to_sq(mb_ro.position)
+				if sq_ro != -1 and engine.board[sq_ro] != ChessEngine.EMPTY:
+					square_inspected.emit(sq_ro)
 		return
 
 	if _promo_active:

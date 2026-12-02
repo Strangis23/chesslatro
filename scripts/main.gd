@@ -67,11 +67,15 @@ var _title_tab_camp_btn: Button
 var _title_tab_classic_btn: Button
 var _title_camp_box: VBoxContainer
 var _title_classic_box: VBoxContainer
+var _title_cfg_open: bool = false
+var _title_cfg_toggle_btn: Button
+var _title_cfg_card: PanelContainer
 var _title_cfg_grid: GridContainer
 var _title_mode_opt: OptionButton
 var _title_speed_opt: OptionButton
 var _title_cfg_desc_lbl: Label
 var _title_trophy_btn: Button
+var _title_help_btn: Button
 var _title_classic_mode_opt: OptionButton
 var _title_classic_diff_opt: OptionButton
 
@@ -292,14 +296,6 @@ func _build_title_layer() -> void:
 			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			piece_row.add_child(tr)
 
-	var overline := Label.new()
-	overline.text = "♔  64-SQUARE ROGUELIKE CAMPAIGN  ♚"
-	overline.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	overline.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	overline.add_theme_font_size_override("font_size", 11)
-	overline.add_theme_color_override("font_color", ChessTheme.GOLD)
-	vb.add_child(overline)
-
 	_title_lbl = Label.new()
 	_title_lbl.text = "CHESSLATRO"
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -308,11 +304,11 @@ func _build_title_layer() -> void:
 	vb.add_child(_title_lbl)
 
 	_title_blurb_lbl = Label.new()
-	_title_blurb_lbl.text = "March 64 squares across the chessboard! Defeat Minor Bosses every 4th square and Major Bosses every 8th square to earn Grand Master Trophies."
+	_title_blurb_lbl.text = "Upgrade pieces  •  Collect Relics  •  Beat 64 squares"
 	_title_blurb_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_blurb_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title_blurb_lbl.add_theme_font_size_override("font_size", 12)
-	_title_blurb_lbl.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
+	_title_blurb_lbl.add_theme_font_size_override("font_size", 13)
+	_title_blurb_lbl.add_theme_color_override("font_color", ChessTheme.TEXT_CREAM)
 	vb.add_child(_title_blurb_lbl)
 
 	# --- Mode Switcher Tabs (Campaign vs Classic Chess) ---
@@ -321,7 +317,7 @@ func _build_title_layer() -> void:
 	vb.add_child(tbar)
 
 	_title_tab_camp_btn = Button.new()
-	_title_tab_camp_btn.text = "⚔  64-Game Campaign"
+	_title_tab_camp_btn.text = "⚔  Campaign"
 	_title_tab_camp_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_tab_camp_btn.custom_minimum_size = Vector2(0, 40)
 	_title_tab_camp_btn.pressed.connect(func():
@@ -346,7 +342,28 @@ func _build_title_layer() -> void:
 	_title_camp_box.add_theme_constant_override("separation", 10)
 	vb.add_child(_title_camp_box)
 
+	var start_run_btn := Button.new()
+	start_run_btn.text = "▶  PLAY CAMPAIGN"
+	start_run_btn.clip_text = true
+	start_run_btn.custom_minimum_size = Vector2(0, 54)
+	start_run_btn.add_theme_font_size_override("font_size", 18)
+	ChessTheme.style_primary_button(start_run_btn, 12)
+	start_run_btn.pressed.connect(func(): _start_roguelike_run(selected_army_mode, selected_speed_cfg))
+	_title_camp_box.add_child(start_run_btn)
+
+	_title_cfg_toggle_btn = Button.new()
+	_title_cfg_toggle_btn.clip_text = true
+	_title_cfg_toggle_btn.custom_minimum_size = Vector2(0, 38)
+	_title_cfg_toggle_btn.add_theme_font_size_override("font_size", 13)
+	_title_cfg_toggle_btn.pressed.connect(func():
+		_title_cfg_open = not _title_cfg_open
+		_refresh_title_config_preview()
+	)
+	_title_camp_box.add_child(_title_cfg_toggle_btn)
+
 	var cfg_card := PanelContainer.new()
+	_title_cfg_card = cfg_card
+	cfg_card.visible = false
 	cfg_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cfg_card.add_theme_stylebox_override("panel", ChessTheme.make_card_style(ChessTheme.BG_INSET, ChessTheme.BORDER_STRONG, 12, 1, 0))
 	_title_camp_box.add_child(cfg_card)
@@ -369,7 +386,7 @@ func _build_title_layer() -> void:
 	cvb.add_child(_title_cfg_grid)
 
 	var ml := Label.new()
-	ml.text = "Army Mode"
+	ml.text = "Board Rules"
 	ml.add_theme_font_size_override("font_size", 12)
 	ml.add_theme_color_override("font_color", ChessTheme.TEXT_CREAM)
 	_title_cfg_grid.add_child(ml)
@@ -379,9 +396,9 @@ func _build_title_layer() -> void:
 	_title_mode_opt.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 	_title_mode_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_mode_opt.custom_minimum_size = Vector2(0, 40)
-	_title_mode_opt.add_item("Normal (Pawns->Pawns, Back->Any)", RoguelikeData.ArmyMode.NORMAL)
-	_title_mode_opt.add_item("Unrestricted (Swap/Replace All)", RoguelikeData.ArmyMode.UNRESTRICTED)
-	_title_mode_opt.add_item("Restricted (Classic Piece Slots)", RoguelikeData.ArmyMode.RESTRICTED)
+	_title_mode_opt.add_item("Normal", RoguelikeData.ArmyMode.NORMAL)
+	_title_mode_opt.add_item("Unrestricted (Any Slot)", RoguelikeData.ArmyMode.UNRESTRICTED)
+	_title_mode_opt.add_item("Restricted (Classic Slots)", RoguelikeData.ArmyMode.RESTRICTED)
 	_title_mode_opt.item_selected.connect(func(idx: int):
 		selected_army_mode = _title_mode_opt.get_item_id(idx)
 		_refresh_title_config_preview()
@@ -389,7 +406,7 @@ func _build_title_layer() -> void:
 	_title_cfg_grid.add_child(_title_mode_opt)
 
 	var sl := Label.new()
-	sl.text = "Clock Speed"
+	sl.text = "Time Limit"
 	sl.add_theme_font_size_override("font_size", 12)
 	sl.add_theme_color_override("font_color", ChessTheme.TEXT_CREAM)
 	_title_cfg_grid.add_child(sl)
@@ -399,10 +416,10 @@ func _build_title_layer() -> void:
 	_title_speed_opt.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 	_title_speed_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_speed_opt.custom_minimum_size = Vector2(0, 40)
-	_title_speed_opt.add_item("Normal (Untimed)", RoguelikeData.SpeedConfig.NORMAL)
-	_title_speed_opt.add_item("Rapid (10:00 + 5s)", RoguelikeData.SpeedConfig.RAPID)
-	_title_speed_opt.add_item("Blitz (3:00 + 2s)", RoguelikeData.SpeedConfig.BLITZ)
-	_title_speed_opt.add_item("Bullet (1:00 + 1s)", RoguelikeData.SpeedConfig.BULLET)
+	_title_speed_opt.add_item("Untimed", RoguelikeData.SpeedConfig.NORMAL)
+	_title_speed_opt.add_item("Rapid (10 min)", RoguelikeData.SpeedConfig.RAPID)
+	_title_speed_opt.add_item("Blitz (3 min)", RoguelikeData.SpeedConfig.BLITZ)
+	_title_speed_opt.add_item("Bullet (1 min)", RoguelikeData.SpeedConfig.BULLET)
 	_title_speed_opt.item_selected.connect(func(idx: int):
 		selected_speed_cfg = _title_speed_opt.get_item_id(idx)
 		_refresh_title_config_preview()
@@ -410,28 +427,35 @@ func _build_title_layer() -> void:
 	_title_cfg_grid.add_child(_title_speed_opt)
 
 	_title_cfg_desc_lbl = Label.new()
+	_title_cfg_desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title_cfg_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_title_cfg_desc_lbl.add_theme_font_size_override("font_size", 12)
 	_title_cfg_desc_lbl.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT)
 	cvb.add_child(_title_cfg_desc_lbl)
 
-	var start_run_btn := Button.new()
-	start_run_btn.text = "♟  START 64-GAME CAMPAIGN"
-	start_run_btn.clip_text = true
-	start_run_btn.custom_minimum_size = Vector2(0, 50)
-	start_run_btn.add_theme_font_size_override("font_size", 16)
-	ChessTheme.style_primary_button(start_run_btn, 12)
-	start_run_btn.pressed.connect(func(): _start_roguelike_run(selected_army_mode, selected_speed_cfg))
-	_title_camp_box.add_child(start_run_btn)
+	var util_row := HBoxContainer.new()
+	util_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	util_row.add_theme_constant_override("separation", 8)
+	_title_camp_box.add_child(util_row)
 
 	_title_trophy_btn = Button.new()
-	_title_trophy_btn.text = "🏆  TROPHY CABINET"
-	_title_trophy_btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_title_trophy_btn.custom_minimum_size = Vector2(0, 44)
+	_title_trophy_btn.text = "🏆  Trophies"
+	_title_trophy_btn.clip_text = true
+	_title_trophy_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_trophy_btn.custom_minimum_size = Vector2(0, 42)
 	_title_trophy_btn.add_theme_font_size_override("font_size", 13)
-	ChessTheme.style_gold_button(_title_trophy_btn, 12)
+	ChessTheme.style_gold_button(_title_trophy_btn, 10)
 	_title_trophy_btn.pressed.connect(_open_trophy_cabinet)
-	_title_camp_box.add_child(_title_trophy_btn)
+	util_row.add_child(_title_trophy_btn)
+
+	_title_help_btn = Button.new()
+	_title_help_btn.text = "?  How to Play"
+	_title_help_btn.clip_text = true
+	_title_help_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_title_help_btn.custom_minimum_size = Vector2(0, 42)
+	_title_help_btn.add_theme_font_size_override("font_size", 13)
+	_title_help_btn.pressed.connect(_show_how_to_play_modal)
+	util_row.add_child(_title_help_btn)
 
 	# --- TAB 2: Classic Standard Chess Setup ---
 	_title_classic_box = VBoxContainer.new()
@@ -456,7 +480,8 @@ func _build_title_layer() -> void:
 	clm.add_child(clvb)
 
 	var cl_lbl := Label.new()
-	cl_lbl.text = "Standard FIDE chess rules — castling, en passant, promotion, checkmate & draw rules."
+	cl_lbl.text = "Standard chess rules — vs AI or 2 Players"
+	cl_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	cl_lbl.add_theme_font_size_override("font_size", 12)
 	cl_lbl.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
@@ -467,9 +492,9 @@ func _build_title_layer() -> void:
 	_title_classic_mode_opt.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 	_title_classic_mode_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_classic_mode_opt.custom_minimum_size = Vector2(0, 40)
-	_title_classic_mode_opt.add_item("Play vs AI (White)", ClassicMode.VS_AI_WHITE)
-	_title_classic_mode_opt.add_item("Play vs AI (Black)", ClassicMode.VS_AI_BLACK)
-	_title_classic_mode_opt.add_item("2 Players (Local Pass & Play)", ClassicMode.LOCAL_2P)
+	_title_classic_mode_opt.add_item("Play as White vs AI", ClassicMode.VS_AI_WHITE)
+	_title_classic_mode_opt.add_item("Play as Black vs AI", ClassicMode.VS_AI_BLACK)
+	_title_classic_mode_opt.add_item("2 Players (Pass & Play)", ClassicMode.LOCAL_2P)
 	_title_classic_mode_opt.item_selected.connect(func(idx: int):
 		classic_mode = _title_classic_mode_opt.get_item_id(idx) as ClassicMode
 		if _mode_opt != null:
@@ -483,9 +508,9 @@ func _build_title_layer() -> void:
 	_title_classic_diff_opt.action_mode = BaseButton.ACTION_MODE_BUTTON_RELEASE
 	_title_classic_diff_opt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_title_classic_diff_opt.custom_minimum_size = Vector2(0, 40)
-	_title_classic_diff_opt.add_item("AI Difficulty: Easy", ChessAI.Difficulty.EASY)
-	_title_classic_diff_opt.add_item("AI Difficulty: Medium", ChessAI.Difficulty.MEDIUM)
-	_title_classic_diff_opt.add_item("AI Difficulty: Hard", ChessAI.Difficulty.HARD)
+	_title_classic_diff_opt.add_item("AI: Easy", ChessAI.Difficulty.EASY)
+	_title_classic_diff_opt.add_item("AI: Medium", ChessAI.Difficulty.MEDIUM)
+	_title_classic_diff_opt.add_item("AI: Hard", ChessAI.Difficulty.HARD)
 	_title_classic_diff_opt.select(1)
 	_title_classic_diff_opt.item_selected.connect(func(idx: int):
 		classic_ai_diff = _title_classic_diff_opt.get_item_id(idx) as ChessAI.Difficulty
@@ -495,10 +520,10 @@ func _build_title_layer() -> void:
 	clvb.add_child(_title_classic_diff_opt)
 
 	var classic_btn := Button.new()
-	classic_btn.text = "♔  START CLASSIC CHESS"
+	classic_btn.text = "▶  PLAY CLASSIC CHESS"
 	classic_btn.clip_text = true
-	classic_btn.custom_minimum_size = Vector2(0, 50)
-	classic_btn.add_theme_font_size_override("font_size", 16)
+	classic_btn.custom_minimum_size = Vector2(0, 52)
+	classic_btn.add_theme_font_size_override("font_size", 17)
 	ChessTheme.style_primary_button(classic_btn, 12)
 	classic_btn.pressed.connect(_start_classic_chess)
 	_title_classic_box.add_child(classic_btn)
@@ -523,16 +548,109 @@ func _refresh_title_config_preview() -> void:
 	var minfo: Dictionary = RoguelikeData.MODE_INFO[selected_army_mode]
 	var sinfo: Dictionary = RoguelikeData.SPEED_INFO[selected_speed_cfg]
 	var rec := trophy_mgr.get_slot_record(selected_army_mode, selected_speed_cfg)
-	var trank: int = int(rec["highest_trophy"])
-	var tname: String = TrophyManager.TROPHY_TIERS[trank]["name"]
-	var best_elo: int = int(rec.get("best_elo", 0))
-	var elo_str := ("  •  Best %d ELO" % best_elo) if best_elo > 0 else ""
-	_title_cfg_desc_lbl.text = "• %s\n• %s\n• Cabinet Best: %s (Sq %d/64%s)" % [minfo["desc"], sinfo["desc"], tname, rec["best_game"], elo_str]
+	var best_g: int = int(rec["best_game"])
+	var arrow := "▴" if _title_cfg_open else "▾"
+	var best_tag := ("  •  Best Sq %d" % best_g) if best_g > 0 else ""
+
+	if _title_cfg_toggle_btn != null:
+		_title_cfg_toggle_btn.text = "⚙  %s  •  %s%s  %s" % [minfo["short"], sinfo["short"], best_tag, arrow]
+	if _title_cfg_card != null:
+		_title_cfg_card.visible = _title_cfg_open
+
+	_title_cfg_desc_lbl.text = "%s  •  %s" % [minfo["desc"], sinfo["desc"]]
 
 	if _title_trophy_btn != null:
-		_title_trophy_btn.text = "🏆  TROPHY CABINET  (%d/12 Grand Master  •  %d/60 Trophies)" % [
-			trophy_mgr.get_grandmaster_count(), trophy_mgr.get_total_trophies_unlocked()
-		]
+		var tot := trophy_mgr.get_total_trophies_unlocked()
+		_title_trophy_btn.text = ("🏆  Trophies (%d)" % tot) if tot > 0 else "🏆  Trophies"
+
+
+func _show_how_to_play_modal() -> void:
+	for c in _modal_box.get_children():
+		c.queue_free()
+
+	var hdr := Label.new()
+	hdr.text = "♔  HOW TO PLAY"
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hdr.add_theme_font_size_override("font_size", 20)
+	hdr.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT)
+	_modal_box.add_child(hdr)
+
+	var steps := [
+		{
+			"icon": "res://assets/pieces/w_queen.png",
+			"title": "1. Draft Power Pieces",
+			"desc": "Place upgraded pieces onto glowing green squares.",
+		},
+		{
+			"icon": "res://assets/icons/icon_midas.png",
+			"title": "2. Win Gold & Relics",
+			"desc": "Win fast for bonus Gold. Save $5s to earn Interest.",
+		},
+		{
+			"icon": "res://assets/icons/icon_minor_boss.png",
+			"title": "3. Climb 64 Squares",
+			"desc": "Mini-Boss every 4th square • Boss & Trophy every 8th.",
+		},
+		{
+			"icon": "res://assets/icons/icon_shield.png",
+			"title": "4. Protect Your Upgrades",
+			"desc": "Lost upgrades cost 75% to buy back after the match.",
+		},
+	]
+
+	for st in steps:
+		var row_card := PanelContainer.new()
+		row_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_card.add_theme_stylebox_override("panel", ChessTheme.make_card_style(ChessTheme.BG_INSET, ChessTheme.BORDER_SUBTLE, 10, 1, 0))
+		_modal_box.add_child(row_card)
+		var rm := MarginContainer.new()
+		rm.add_theme_constant_override("margin_left", 12)
+		rm.add_theme_constant_override("margin_right", 12)
+		rm.add_theme_constant_override("margin_top", 8)
+		rm.add_theme_constant_override("margin_bottom", 8)
+		row_card.add_child(rm)
+		var hb := HBoxContainer.new()
+		hb.add_theme_constant_override("separation", 10)
+		rm.add_child(hb)
+
+		var itex := BoardView.load_texture_safe(st["icon"])
+		if itex != null:
+			var tr := TextureRect.new()
+			tr.texture = itex
+			tr.custom_minimum_size = Vector2(36, 36)
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			hb.add_child(tr)
+
+		var tvb := VBoxContainer.new()
+		tvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tvb.add_theme_constant_override("separation", 1)
+		hb.add_child(tvb)
+
+		var tlbl := Label.new()
+		tlbl.text = st["title"]
+		tlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tlbl.add_theme_font_size_override("font_size", 14)
+		tlbl.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT)
+		tvb.add_child(tlbl)
+
+		var dlbl := Label.new()
+		dlbl.text = st["desc"]
+		dlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		dlbl.add_theme_font_size_override("font_size", 12)
+		dlbl.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
+		tvb.add_child(dlbl)
+
+	var ok_btn := Button.new()
+	ok_btn.text = "Got It!"
+	ok_btn.custom_minimum_size = Vector2(0, 44)
+	ok_btn.add_theme_font_size_override("font_size", 15)
+	ChessTheme.style_primary_button(ok_btn, 10)
+	ok_btn.pressed.connect(func(): _modal_layer.visible = false)
+	_modal_box.add_child(ok_btn)
+
+	_apply_responsive_layout()
+	_modal_layer.visible = true
 
 
 func _build_shop_layer() -> void:
@@ -769,16 +887,16 @@ func _build_battle_layer() -> void:
 	ivb.add_theme_constant_override("separation", 3)
 	im.add_child(ivb)
 	_inspector_title = Label.new()
-	_inspector_title.text = "♟  INSPECTOR"
+	_inspector_title.text = "♟  Tap any glowing piece to inspect"
 	_inspector_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_inspector_title.add_theme_font_size_override("font_size", 12)
-	_inspector_title.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT)
+	_inspector_title.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
 	ivb.add_child(_inspector_title)
 	_inspector_body = Label.new()
-	_inspector_body.text = "Tap or hover any chess piece or equipped Relic above to inspect its abilities."
+	_inspector_body.visible = false
 	_inspector_body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_inspector_body.add_theme_font_size_override("font_size", 12)
-	_inspector_body.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
+	_inspector_body.add_theme_color_override("font_color", ChessTheme.TEXT_CREAM)
 	ivb.add_child(_inspector_body)
 
 	_classic_setup_box = VBoxContainer.new()
@@ -1223,6 +1341,9 @@ func _launch_current_run_battle() -> void:
 	_configure_battle_chrome()
 	_show_screen(AppScreen.BATTLE)
 	_event_lbl.visible = false
+	_inspector_title.text = "♟  Tap any glowing piece to inspect"
+	_inspector_title.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
+	_inspector_body.visible = false
 	_refresh_all_ui()
 	_maybe_trigger_ai()
 
@@ -1424,18 +1545,25 @@ func _show_cashout_modal(payout: Dictionary, won_whole_run: bool, unlocked_troph
 
 	var hdr := Label.new()
 	if won_whole_run:
-		hdr.text = "♔  64/64 CONQUERED — GRAND MASTER!"
+		hdr.text = "♔  GRAND MASTER!"
 	elif current_encounter.get("is_major_boss", false):
-		hdr.text = "⚔  MAJOR BOSS DEFEATED! (Row %d Complete)" % current_encounter["row"]
+		hdr.text = "⚔  BOSS DEFEATED!"
 	elif current_encounter.get("is_minor_boss", false):
-		hdr.text = "🛡  MINOR BOSS DEFEATED!"
+		hdr.text = "🛡  MINI-BOSS CLEARED!"
 	else:
-		hdr.text = "♛  SQUARE #%d (%s) CLEARED!" % [cleared_game, current_encounter["sq_alg"]]
+		hdr.text = "♛  VICTORY!"
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hdr.add_theme_font_size_override("font_size", 21)
+	hdr.add_theme_font_size_override("font_size", 22)
 	hdr.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT)
 	_modal_box.add_child(hdr)
+
+	var sub := Label.new()
+	sub.text = "Square %d / 64" % cleared_game
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 13)
+	sub.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
+	_modal_box.add_child(sub)
 
 	# Trophy Milestone & Board Reset Banner!
 	var display_trophy := unlocked_trophy if unlocked_trophy != TrophyManager.TROPHY_NONE else run_state.last_trophy_earned_in_run
@@ -1453,7 +1581,7 @@ func _show_cashout_modal(payout: Dictionary, won_whole_run: bool, unlocked_troph
 		tcard.add_child(tm)
 		var tvb := VBoxContainer.new()
 		tvb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tvb.add_theme_constant_override("separation", 6)
+		tvb.add_theme_constant_override("separation", 4)
 		tm.add_child(tvb)
 
 		var thb := HBoxContainer.new()
@@ -1464,34 +1592,91 @@ func _show_cashout_modal(payout: Dictionary, won_whole_run: bool, unlocked_troph
 		if ttex != null:
 			var ttr := TextureRect.new()
 			ttr.texture = ttex
-			ttr.custom_minimum_size = Vector2(46, 46)
+			ttr.custom_minimum_size = Vector2(40, 40)
 			ttr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			ttr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			thb.add_child(ttr)
 		var tlbl := Label.new()
-		var mname: String = RoguelikeData.MODE_INFO[run_state.army_mode]["name"]
-		var sname: String = RoguelikeData.SPEED_INFO[run_state.speed_config]["short"]
-		var prefix_tag := "🏆 NEW TROPHY UNLOCKED!" if unlocked_trophy != TrophyManager.TROPHY_NONE else "🏆 TROPHY MILESTONE EARNED!"
-		tlbl.text = "%s\n%s (%s • %s)" % [prefix_tag, tinfo["name"], mname, sname]
+		tlbl.text = "🏆  %s Unlocked!" % tinfo["name"]
 		tlbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tlbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		tlbl.add_theme_font_size_override("font_size", 13)
+		tlbl.add_theme_font_size_override("font_size", 14)
 		tlbl.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT)
 		thb.add_child(tlbl)
 
 		if run_state.last_trophy_reset_triggered:
 			var reset_lbl := Label.new()
-			reset_lbl.text = "♻ ROW 4 HALFTIME RESET: Purchased board pieces cleared as you enter the Upper Board (Row 5)! Your $%d Gold & Relics carry over to rebuild in the Armory." % run_state.money
+			reset_lbl.text = "♻ Halfway Reset! Rebuild your board in the Shop with $%d." % run_state.money
 			reset_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			reset_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			reset_lbl.add_theme_font_size_override("font_size", 12)
-			reset_lbl.add_theme_color_override("font_color", Color(1.0, 0.68, 0.56))
+			reset_lbl.add_theme_color_override("font_color", Color(1.0, 0.72, 0.58))
 			tvb.add_child(reset_lbl)
 
-	# Casualty & Buyback Notice Banner (when advanced pieces were captured in battle!)
+	# Side-by-side Gold + ELO Summary Pills!
+	var summary_row := HBoxContainer.new()
+	summary_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	summary_row.add_theme_constant_override("separation", 8)
+	_modal_box.add_child(summary_row)
+
+	var gold_card := PanelContainer.new()
+	gold_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	gold_card.add_theme_stylebox_override("panel", ChessTheme.make_card_style(Color(0.11, 0.22, 0.15), ChessTheme.EMERALD_BRIGHT, 10, 1, 0))
+	summary_row.add_child(gold_card)
+	var gm := MarginContainer.new()
+	gm.add_theme_constant_override("margin_left", 10)
+	gm.add_theme_constant_override("margin_right", 10)
+	gm.add_theme_constant_override("margin_top", 8)
+	gm.add_theme_constant_override("margin_bottom", 8)
+	gold_card.add_child(gm)
+	var gvb := VBoxContainer.new()
+	gvb.add_theme_constant_override("separation", 2)
+	gm.add_child(gvb)
+	var g_big := Label.new()
+	g_big.text = "+$%d Gold" % int(payout.get("total", 0))
+	g_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	g_big.add_theme_font_size_override("font_size", 18)
+	g_big.add_theme_color_override("font_color", ChessTheme.EMERALD_BRIGHT)
+	gvb.add_child(g_big)
+	var g_sub := Label.new()
+	g_sub.text = "Bank: $%d" % run_state.money
+	g_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	g_sub.add_theme_font_size_override("font_size", 11)
+	g_sub.add_theme_color_override("font_color", ChessTheme.TEXT_CREAM)
+	gvb.add_child(g_sub)
+
+	var elo_new: int = int(payout.get("elo_new", run_state.player_elo))
+	var elo_delta: int = int(payout.get("elo_delta", 0))
+	var elo_card := PanelContainer.new()
+	elo_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	elo_card.add_theme_stylebox_override("panel", ChessTheme.make_card_style(Color(0.10, 0.16, 0.22), Color(0.38, 0.78, 0.98), 10, 1, 0))
+	summary_row.add_child(elo_card)
+	var em := MarginContainer.new()
+	em.add_theme_constant_override("margin_left", 10)
+	em.add_theme_constant_override("margin_right", 10)
+	em.add_theme_constant_override("margin_top", 8)
+	em.add_theme_constant_override("margin_bottom", 8)
+	elo_card.add_child(em)
+	var evb := VBoxContainer.new()
+	evb.add_theme_constant_override("separation", 2)
+	em.add_child(evb)
+	var e_big := Label.new()
+	e_big.text = "⭐ %d" % elo_new
+	e_big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	e_big.add_theme_font_size_override("font_size", 18)
+	e_big.add_theme_color_override("font_color", Color(0.56, 0.90, 1.0))
+	evb.add_child(e_big)
+	var e_sub := Label.new()
+	e_sub.text = "%+d ELO" % elo_delta
+	e_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	e_sub.add_theme_font_size_override("font_size", 11)
+	e_sub.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
+	evb.add_child(e_sub)
+
+	# Compact Casualty Alert (only when pieces fell or auto-recovered!)
 	var cas_notes: Array = payout.get("casualty_notes", [])
 	var buyback_pending := run_state.get_unreclaimed_fallen_count()
-	if not cas_notes.is_empty() or buyback_pending > 0:
+	if buyback_pending > 0 or not cas_notes.is_empty():
 		var ccard := PanelContainer.new()
 		ccard.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var cborder := ChessTheme.CRIMSON_BRIGHT if buyback_pending > 0 else ChessTheme.EMERALD_BRIGHT
@@ -1505,107 +1690,62 @@ func _show_cashout_modal(payout: Dictionary, won_whole_run: bool, unlocked_troph
 		cm.add_theme_constant_override("margin_bottom", 6)
 		ccard.add_child(cm)
 		var clbl := Label.new()
-		var clines: PackedStringArray = []
-		for n in cas_notes:
-			clines.append(str(n))
 		if buyback_pending > 0:
-			var pct := int(roundf(run_state.get_buyback_rate() * 100.0))
-			clines.append("⚠ %d Advanced Piece(s) fell in battle! Reclaim in Armory Buyback (%d%% value) or they disappear!" % [buyback_pending, pct])
-		clbl.text = "\n".join(clines)
+			clbl.text = "⚠ %d upgraded piece%s lost — rescue in Shop!" % [buyback_pending, "" if buyback_pending == 1 else "s"]
+		else:
+			clbl.text = "✚ Relic saved your lost piece!"
 		clbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		clbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		clbl.add_theme_font_size_override("font_size", 12)
 		clbl.add_theme_color_override("font_color", ChessTheme.TEXT_CREAM)
 		cm.add_child(clbl)
 
-	# Player Run ELO Update Card!
-	var elo_new: int = int(payout.get("elo_new", run_state.player_elo))
-	var elo_old: int = int(payout.get("elo_old", elo_new))
-	var elo_delta: int = int(payout.get("elo_delta", 0))
-	var elo_notes: String = str(payout.get("elo_notes", ""))
-	var elo_card := PanelContainer.new()
-	elo_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	elo_card.add_theme_stylebox_override("panel", ChessTheme.make_card_style(Color(0.10, 0.16, 0.22), Color(0.38, 0.78, 0.98), 10, 1, 0))
-	_modal_box.add_child(elo_card)
-	var em := MarginContainer.new()
-	em.add_theme_constant_override("margin_left", 10)
-	em.add_theme_constant_override("margin_right", 10)
-	em.add_theme_constant_override("margin_top", 6)
-	em.add_theme_constant_override("margin_bottom", 6)
-	elo_card.add_child(em)
-	var elo_lbl := Label.new()
-	var rank_str := RoguelikeData.get_elo_rank_title(elo_new)
-	elo_lbl.text = "⭐ Run Rating: %d → %d ELO (%+d)  •  %s" % [elo_old, elo_new, elo_delta, rank_str]
-	if not elo_notes.is_empty():
-		elo_lbl.text += "\n" + elo_notes
-	elo_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	elo_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	elo_lbl.add_theme_font_size_override("font_size", 12)
-	elo_lbl.add_theme_color_override("font_color", Color(0.56, 0.90, 1.0))
-	em.add_child(elo_lbl)
+	# Optional collapsible Gold Breakdown (hidden by default so there's zero receipt clutter!)
+	var lines_arr: Array = payout.get("lines", [])
+	if lines_arr.size() > 1:
+		var receipt := PanelContainer.new()
+		receipt.visible = false
+		receipt.add_theme_stylebox_override("panel", ChessTheme.make_card_style(ChessTheme.BG_INSET, ChessTheme.BORDER_SUBTLE, 10, 1, 0))
+		var rm := MarginContainer.new()
+		rm.add_theme_constant_override("margin_left", 12)
+		rm.add_theme_constant_override("margin_right", 12)
+		rm.add_theme_constant_override("margin_top", 8)
+		rm.add_theme_constant_override("margin_bottom", 8)
+		receipt.add_child(rm)
+		var rvb := VBoxContainer.new()
+		rvb.add_theme_constant_override("separation", 4)
+		rm.add_child(rvb)
 
-	var sub := Label.new()
-	sub.text = "%s cleared in %d turns  •  %d captures" % [current_encounter["title"], payout["turns"], payout["captures"]]
-	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	sub.add_theme_font_size_override("font_size", 13)
-	sub.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
-	_modal_box.add_child(sub)
+		for line in lines_arr:
+			var row := HBoxContainer.new()
+			rvb.add_child(row)
+			var l := Label.new()
+			l.text = line["label"]
+			l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			l.add_theme_font_size_override("font_size", 12)
+			l.add_theme_color_override("font_color", line["color"])
+			row.add_child(l)
+			var a := Label.new()
+			a.text = "+$%d" % line["amount"]
+			a.add_theme_font_size_override("font_size", 12)
+			a.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT if int(line["amount"]) > 0 else ChessTheme.TEXT_MUTED)
+			row.add_child(a)
 
-	var receipt := PanelContainer.new()
-	receipt.add_theme_stylebox_override("panel", ChessTheme.make_card_style(ChessTheme.BG_INSET, ChessTheme.BORDER_SUBTLE, 10, 1, 0))
-	_modal_box.add_child(receipt)
-	var rm := MarginContainer.new()
-	rm.add_theme_constant_override("margin_left", 14)
-	rm.add_theme_constant_override("margin_right", 14)
-	rm.add_theme_constant_override("margin_top", 10)
-	rm.add_theme_constant_override("margin_bottom", 10)
-	receipt.add_child(rm)
-	var rvb := VBoxContainer.new()
-	rvb.add_theme_constant_override("separation", 6)
-	rm.add_child(rvb)
-
-	for line in payout["lines"]:
-		var row := HBoxContainer.new()
-		rvb.add_child(row)
-		var l := Label.new()
-		l.text = line["label"]
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.add_theme_font_size_override("font_size", 13)
-		l.add_theme_color_override("font_color", line["color"])
-		row.add_child(l)
-		var a := Label.new()
-		a.text = "+$%d" % line["amount"]
-		a.add_theme_font_size_override("font_size", 14)
-		a.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT if int(line["amount"]) > 0 else ChessTheme.TEXT_MUTED)
-		row.add_child(a)
-
-	var tot_row := HBoxContainer.new()
-	_modal_box.add_child(tot_row)
-	var tl := Label.new()
-	tl.text = "TOTAL EARNED   (Bank: $%d)" % run_state.money
-	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tl.add_theme_font_size_override("font_size", 16)
-	tl.add_theme_color_override("font_color", ChessTheme.TEXT_PRIMARY)
-	tot_row.add_child(tl)
-	var ta := Label.new()
-	ta.text = "+$%d" % payout["total"]
-	ta.add_theme_font_size_override("font_size", 22)
-	ta.add_theme_color_override("font_color", ChessTheme.EMERALD_BRIGHT)
-	tot_row.add_child(ta)
+		var details_btn := Button.new()
+		details_btn.text = "▾  View Gold Breakdown"
+		details_btn.custom_minimum_size = Vector2(0, 32)
+		details_btn.add_theme_font_size_override("font_size", 11)
+		details_btn.pressed.connect(func():
+			receipt.visible = not receipt.visible
+			details_btn.text = "▴  Hide Breakdown" if receipt.visible else "▾  View Gold Breakdown"
+		)
+		_modal_box.add_child(details_btn)
+		_modal_box.add_child(receipt)
 
 	if won_whole_run:
-		var stats_lbl := Label.new()
-		stats_lbl.text = "All 64 Squares Cleared!  •  Total Gold: $%d  •  Total Captures: %d" % [run_state.total_gold_earned, run_state.total_captures]
-		stats_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		stats_lbl.add_theme_color_override("font_color", ChessTheme.TEXT_CREAM)
-		_modal_box.add_child(stats_lbl)
-
 		var cab_btn := Button.new()
-		cab_btn.text = "🏆  View Grandmaster Trophy Cabinet"
+		cab_btn.text = "🏆  Trophy Cabinet"
 		cab_btn.custom_minimum_size = Vector2(0, 48)
 		ChessTheme.style_gold_button(cab_btn, 10)
 		cab_btn.pressed.connect(_open_trophy_cabinet)
@@ -1621,13 +1761,12 @@ func _show_cashout_modal(payout: Dictionary, won_whole_run: bool, unlocked_troph
 		_modal_box.add_child(mm_btn)
 	else:
 		var btn_row := HBoxContainer.new()
-		btn_row.add_theme_constant_override("separation", 10)
+		btn_row.add_theme_constant_override("separation", 8)
 		_modal_box.add_child(btn_row)
 
 		var map_btn := Button.new()
-		map_btn.text = "🗺  Board Map (#%d/64)" % run_state.game_number
-		map_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		map_btn.custom_minimum_size = Vector2(0, 48)
+		map_btn.text = "🗺  Map"
+		map_btn.custom_minimum_size = Vector2(96, 48)
 		ChessTheme.style_gold_button(map_btn, 10)
 		map_btn.pressed.connect(func():
 			_modal_layer.visible = false
@@ -1637,7 +1776,8 @@ func _show_cashout_modal(payout: Dictionary, won_whole_run: bool, unlocked_troph
 		btn_row.add_child(map_btn)
 
 		var shop_btn := Button.new()
-		shop_btn.text = "♛  Armory Shop  →"
+		shop_btn.text = "♛  Continue to Shop  →"
+		shop_btn.clip_text = true
 		shop_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		shop_btn.custom_minimum_size = Vector2(0, 48)
 		ChessTheme.style_primary_button(shop_btn, 10)
@@ -1658,27 +1798,25 @@ func _show_defeat_modal() -> void:
 		c.queue_free()
 
 	var hdr := Label.new()
-	hdr.text = "♚  CAMPAIGN ENDED\n%s" % engine.get_status_text()
+	hdr.text = "♚  DEFEATED"
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hdr.add_theme_font_size_override("font_size", 21)
+	hdr.add_theme_font_size_override("font_size", 22)
 	hdr.add_theme_color_override("font_color", ChessTheme.CRIMSON_BRIGHT)
 	_modal_box.add_child(hdr)
 
 	var stats := Label.new()
-	stats.text = "Reached Square #%d / 64 (%s — %d ELO)\nFinal Run ELO: %d (Peak: %d ELO)\nGames Won: %d  •  Gold Earned: $%d  •  Captures: %d" % [
-		run_state.game_number, current_encounter["title"], int(current_encounter.get("enemy_elo", 800)),
-		run_state.player_elo, run_state.peak_player_elo,
-		run_state.battles_won, run_state.total_gold_earned, run_state.total_captures
+	stats.text = "Square %d / 64   •   ⭐ %d Peak ELO" % [
+		run_state.game_number, run_state.peak_player_elo
 	]
 	stats.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	stats.add_theme_font_size_override("font_size", 14)
-	stats.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
+	stats.add_theme_color_override("font_color", ChessTheme.TEXT_CREAM)
 	_modal_box.add_child(stats)
 
 	var retry_btn := Button.new()
-	retry_btn.text = "♟  Start New Campaign"
+	retry_btn.text = "▶  Try Again"
 	retry_btn.custom_minimum_size = Vector2(0, 48)
 	retry_btn.add_theme_font_size_override("font_size", 16)
 	ChessTheme.style_primary_button(retry_btn, 10)
@@ -1686,7 +1824,7 @@ func _show_defeat_modal() -> void:
 	_modal_box.add_child(retry_btn)
 
 	var cab_btn := Button.new()
-	cab_btn.text = "🏆  Trophy Cabinet"
+	cab_btn.text = "🏆  Trophies"
 	cab_btn.custom_minimum_size = Vector2(0, 42)
 	ChessTheme.style_gold_button(cab_btn, 10)
 	cab_btn.pressed.connect(_open_trophy_cabinet)
@@ -1821,15 +1959,11 @@ func _refresh_relic_bar() -> void:
 		ctr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ctr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		bank_box.add_child(ctr)
-	var mname: String = RoguelikeData.MODE_INFO[run_state.army_mode]["short"]
-	var sname: String = RoguelikeData.SPEED_INFO[run_state.speed_config]["short"]
 	var bank_lbl := Label.new()
-	bank_lbl.text = "$%d  •  ⭐ %d ELO  •  #%d/64 (R%d)  •  %s/%s" % [
-		run_state.money, run_state.player_elo, run_state.game_number, run_state.tier, mname, sname
-	]
+	bank_lbl.text = "$%d   •   Sq %d/64" % [run_state.money, run_state.game_number]
 	bank_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bank_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	bank_lbl.add_theme_font_size_override("font_size", 12)
+	bank_lbl.add_theme_font_size_override("font_size", 13)
 	bank_lbl.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT)
 	bank_box.add_child(bank_lbl)
 
@@ -1854,9 +1988,10 @@ func _refresh_relic_bar() -> void:
 
 
 func _inspect_relic(pdata: Dictionary, col: Color) -> void:
-	_inspector_title.text = "◈  RELIC: %s  [%s]" % [pdata["name"], pdata["tag"]]
+	_inspector_title.text = "◈  %s" % pdata["name"]
 	_inspector_title.add_theme_color_override("font_color", col)
 	_inspector_body.text = pdata["desc"]
+	_inspector_body.visible = true
 	if ChessTheme.is_portrait_or_compact(size):
 		_mobile_tab = MobileTab.INFO
 		_apply_section_visibility()
@@ -1867,30 +2002,29 @@ func _refresh_encounter_banner() -> void:
 		return
 	if current_encounter.get("is_major_boss", false):
 		_encounter_banner.add_theme_stylebox_override("panel", ChessTheme.make_card_style(Color(0.28, 0.09, 0.12), ChessTheme.CRIMSON_BRIGHT, 10, 2, 0))
-		_encounter_title_lbl.text = "⚔  MAJOR BOSS %d/8: %s" % [current_encounter["row"], current_encounter["title"]]
+		_encounter_title_lbl.text = "⚔  Boss: %s" % current_encounter["title"]
 		_encounter_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.60, 0.56))
 	elif current_encounter.get("is_minor_boss", false):
 		_encounter_banner.add_theme_stylebox_override("panel", ChessTheme.make_card_style(Color(0.11, 0.20, 0.30), Color(0.42, 0.78, 1.0), 10, 2, 0))
-		_encounter_title_lbl.text = "🛡  MINOR BOSS: %s  (#%d/64)" % [current_encounter["title"], current_encounter["game_number"]]
+		_encounter_title_lbl.text = "🛡  Mini-Boss: %s" % current_encounter["title"]
 		_encounter_title_lbl.add_theme_color_override("font_color", Color(0.58, 0.88, 1.0))
 	else:
 		_encounter_banner.add_theme_stylebox_override("panel", ChessTheme.make_card_style(Color(0.18, 0.15, 0.09), ChessTheme.GOLD, 10, 2, 0))
-		_encounter_title_lbl.text = "♟  #%d/64  •  %s" % [current_encounter["game_number"], current_encounter["title"]]
+		_encounter_title_lbl.text = "Sq %d/64  •  %s" % [current_encounter["game_number"], current_encounter["title"]]
 		_encounter_title_lbl.add_theme_color_override("font_color", ChessTheme.GOLD_BRIGHT)
 
 	_encounter_sub_lbl.text = current_encounter["subtitle"]
 	var turns := int(engine.match_stats.get("white_turns", 0))
 	var par := int(current_encounter["par_turns"])
-	var caps := int(engine.match_stats.get("white_captures", 0))
 	var under := maxi(0, par - maxi(1, turns))
 	var half_steps := int(ceil(float(under) * 0.5))
 	var sp_rate := 2 if run_state.has_passive("blitz_clock") else 1
-	var opp_elo := int(current_encounter.get("enemy_elo", 800))
-	var opp_ai_elo := int(current_encounter.get("ai_elo", 600))
-	var opp_army_elo := int(current_encounter.get("army_elo", 0))
-	_run_stats_lbl.text = "Enemy: %d ELO (AI %d %+d Army)  •  Turn %d/Par %d (+$%d)  •  Captures: %d" % [
-		opp_elo, opp_ai_elo, opp_army_elo, turns, par, half_steps * sp_rate, caps
-	]
+	var fast_bonus := half_steps * sp_rate
+	var base_rew := int(current_encounter.get("base_reward", 5))
+	if fast_bonus > 0:
+		_run_stats_lbl.text = "Win +$%d   •   Fast Bonus +$%d" % [base_rew, fast_bonus]
+	else:
+		_run_stats_lbl.text = "Win +$%d" % base_rew
 
 
 func _update_contextual_buttons() -> void:
@@ -1910,38 +2044,47 @@ func _on_square_inspected(sq: int) -> void:
 	var p := engine.board[sq]
 	if p == ChessEngine.EMPTY:
 		return
-	var side_str := "White" if ChessEngine.piece_color(p) == ChessEngine.WHITE else "Enemy"
+	var side_str := "Your" if ChessEngine.piece_color(p) == ChessEngine.WHITE else "Enemy"
 	var pt := ChessEngine.piece_type(p)
 	var ab := engine.ability_masks[sq]
 	var st := engine.piece_state[sq]
 	var rar := engine.piece_rarity[sq]
 	var rinfo: Dictionary = RoguelikeData.RARITY_INFO[rar]
-
-	_inspector_title.text = "♟  %s %s  (%s)  [%s]" % [side_str, ChessEngine.piece_name(pt), rinfo["name"], ChessEngine.sq_to_algebraic(sq).to_upper()]
-	_inspector_title.add_theme_color_override("font_color", rinfo["color"])
+	var sq_alg := ChessEngine.sq_to_algebraic(sq).to_upper()
 
 	var bits := RoguelikeData.get_ability_list(ab)
 	if bits.is_empty():
-		_inspector_body.text = "Standard chess piece — no bonus abilities."
+		_inspector_title.text = "♟  %s %s [%s]" % [side_str, ChessEngine.piece_name(pt), sq_alg]
+		_inspector_title.add_theme_color_override("font_color", ChessTheme.TEXT_MUTED)
+		_inspector_body.visible = false
 	else:
+		_inspector_title.text = "♟  %s %s [%s]" % [side_str, RoguelikeData.get_piece_display_name(pt, ab), sq_alg]
+		_inspector_title.add_theme_color_override("font_color", rinfo["color"])
 		var lines: PackedStringArray = []
 		for b in bits:
 			var info: Dictionary = RoguelikeData.ABILITIES[b]
 			var note := ""
 			if b == ChessEngine.AB_SHIELDED:
-				note = " [ACTIVE]" if (st & ChessEngine.STATE_SHIELD) != 0 else " [BROKEN]"
+				note = " (Active)" if (st & ChessEngine.STATE_SHIELD) != 0 else " (Broken)"
 			elif b == ChessEngine.AB_PHOENIX:
-				note = " [READY]" if (st & ChessEngine.STATE_PHOENIX) != 0 else " [USED]"
+				note = " (Ready)" if (st & ChessEngine.STATE_PHOENIX) != 0 else " (Used)"
 			lines.append("• %s%s: %s" % [info["name"], note, info["desc"]])
 		_inspector_body.text = "\n".join(lines)
+		_inspector_body.visible = true
 
 
 func _refresh_status_and_bars() -> void:
 	if _ai_thinking:
-		_status_lbl.text = "♚  Opponent is thinking..."
+		_status_lbl.text = "♚  Opponent thinking..."
 		_status_panel.add_theme_stylebox_override("panel", ChessTheme.make_card_style(Color(0.18, 0.21, 0.29), Color(0.42, 0.54, 0.76), 10, 1, 0))
 	else:
-		_status_lbl.text = engine.get_status_text()
+		var st_text := engine.get_status_text()
+		if is_roguelike and engine.status == ChessEngine.GameStatus.ONGOING:
+			if engine.extra_move_sq != -1:
+				st_text = "⚡  Bonus Move! Move again or End"
+			elif engine.side_to_move == ChessEngine.WHITE and not engine.is_in_check(ChessEngine.WHITE):
+				st_text = "Your Turn"
+		_status_lbl.text = st_text
 		if engine.status == ChessEngine.GameStatus.ONGOING:
 			if engine.extra_move_sq != -1:
 				_status_panel.add_theme_stylebox_override("panel", ChessTheme.make_card_style(Color(0.32, 0.25, 0.08), ChessTheme.GOLD_BRIGHT, 10, 2, 0))
@@ -1981,8 +2124,9 @@ func _player_label(color: int) -> String:
 	var turn_dot := " ●" if (engine.status == ChessEngine.GameStatus.ONGOING and engine.side_to_move == color) else ""
 	if is_roguelike:
 		if color == ChessEngine.WHITE:
-			return "You [%d ELO]%s" % [run_state.player_elo, turn_dot]
-		return "[%d ELO] %s%s" % [int(current_encounter.get("enemy_elo", 800)), current_encounter.get("title", "Opponent"), turn_dot]
+			return "You  ·  %d%s" % [run_state.player_elo, turn_dot]
+		var opp_name: String = current_encounter.get("title", "Opponent") if current_encounter.get("is_boss", false) else current_encounter.get("ai_title", "Opponent")
+		return "%s  ·  %d%s" % [opp_name, int(current_encounter.get("enemy_elo", 800)), turn_dot]
 	var side_str := "White" if color == ChessEngine.WHITE else "Black"
 	var role := "Player"
 	if classic_mode == ClassicMode.VS_AI_WHITE and color == ChessEngine.BLACK:
